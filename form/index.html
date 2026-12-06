@@ -352,10 +352,11 @@ const run = (fn, ...args) => API_URL ? apiRun(fn, args) : new Promise((res, rej)
 function cleanErr(e){ return String(e && e.message || e).replace(/^Error:\s*/,''); }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 const store = {   // storage can be blocked in some browsers; never let that break the page
-  get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
-  del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+  get(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} try { sessionStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} try { sessionStorage.removeItem(k); } catch (e) {} }
 };
+const SESSION_MS = { admin: 2 * 3600e3, member: 6 * 3600e3 };   // same as the server lifetimes
 function setMsg(id, t, ok) { const m = $(id); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
 
 // ---- Show / hide password ----
@@ -514,7 +515,7 @@ if (PAGE === 'dir') {
 
   // ---------- session ----------
   function toLogin(msg) {
-    TOKEN = ''; ROLE = ''; DATA = []; LIST = []; store.del('tk'); store.del('rl');
+    TOKEN = ''; ROLE = ''; DATA = []; LIST = []; store.del('tk'); store.del('rl'); store.del('ts');
     closeDrawer();
     show(['gate'], ['app', 'adminWrap', 'aBoard', 'adminNav', 'meBtn']);
     $('aToast').textContent = '';
@@ -533,11 +534,11 @@ if (PAGE === 'dir') {
     $('enter').disabled = true;
     try {
       const r = await run('login', $('lgPhone').value, $('lgPin').value);
-      TOKEN = r.token; ROLE = r.role; store.set('tk', TOKEN); store.set('rl', ROLE);
+      TOKEN = r.token; ROLE = r.role; store.set('tk', TOKEN); store.set('rl', ROLE); store.set('ts', String(Date.now()));
       await begin();
       $('lgPin').value = '';
     } catch (e) {
-      TOKEN = ''; ROLE = ''; store.del('tk'); store.del('rl');
+      TOKEN = ''; ROLE = ''; store.del('tk'); store.del('rl'); store.del('ts');
       $('gateMsg').textContent = e.message === 'SESSION' ? 'Please log in again' : e.message;
     }
     $('enter').disabled = false;
@@ -819,11 +820,15 @@ if (PAGE === 'dir') {
   $('aQ').addEventListener('input', aRender);
 
   // ---------- restore a still-valid login after a page refresh ----------
-  const tk = store.get('tk'), rl = store.get('rl');
-  if (tk && rl) {
+  const tk = store.get('tk'), rl = store.get('rl'), ts = Number(store.get('ts') || 0);
+  if (tk && rl && SESSION_MS[rl] && Date.now() - ts < SESSION_MS[rl]) {
     TOKEN = tk; ROLE = rl;
-    begin().catch(() => { TOKEN = ''; ROLE = ''; store.del('tk'); store.del('rl'); });
-  }
+    begin().catch(e => {
+      if (e.message === 'SESSION') { toLogin(''); return; }          // server says it expired: back to login
+      TOKEN = ''; ROLE = '';                                          // a hiccup (network etc.): keep the saved login for the next reload
+      $('gateMsg').textContent = 'Could not reach the server. Please reload the page.';
+    });
+  } else if (tk) { store.del('tk'); store.del('rl'); store.del('ts'); }
 }
 </script>
 </body>
