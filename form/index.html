@@ -127,6 +127,9 @@
   .atabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
   .atab { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:7px 14px; font:inherit; font-size:14px; font-weight:600; color:var(--mute); cursor:pointer; }
   .atab.on { background:var(--a1); border-color:var(--a1); color:#fff; }
+  .atog { display:flex; gap:10px; align-items:flex-start; background:#fff; border:1px solid var(--line, #e3e8e6); border-radius:12px; padding:10px 14px; margin-bottom:12px; cursor:pointer; }
+  .atog input { width:auto; margin-top:3px; accent-color:var(--a1); }
+  .atog small { display:block; color:#6b7280; font-size:12.5px; font-weight:400; margin-top:2px; }
   .afilters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
   .afilters input { flex:1; min-width:200px; }
   .ar { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; box-shadow:var(--shadow); }
@@ -222,6 +225,7 @@
   <section id="adminWrap" class="hide">
     <div id="aBoard" class="hide">
       <h2 style="margin:0 0 12px">Admin Board</h2>
+      <label class="atog"><input type="checkbox" id="aReq"><span><b>New sign-ups need my approval</b><small id="aReqNote"></small></span></label>
       <div class="astats" id="aStats"></div>
       <div class="atabs" id="aTabs"></div>
       <div class="afilters">
@@ -325,7 +329,7 @@
 <script>
 const PAGE = (() => { const s = 'form', q = new URLSearchParams(location.search).get('page'); return ((s === 'form' || (s !== 'dir' && q === 'form'))) ? 'form' : 'dir'; })();
 const FORM_URL = location.origin + location.pathname;
-const DIR_URL = new URL('../', location.origin + location.pathname).href;
+const DIR_URL = (() => { try { return new URL('../', location.origin + location.pathname).href; } catch (e) { return '../'; } })();
 const API_URL = 'https://script.google.com/macros/s/AKfycbxSAkoAlHXNq2Ae3IBshNwEDeCL7xpcZjtdI6vHsKWOIlpkc6q48ccFDVQjQS6NkftA/exec';   // empty inside Apps Script; the static-site build fills it in
 const WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
 const FIELDS = ['Name','NameBn','Nickname','Phone','WhatsApp','Email','Organization','Designation',
@@ -554,6 +558,7 @@ if (PAGE === 'dir') {
     VIEW = v;
     if (v === 'board') {
       LIST = await call('adminList');
+      try { reqUi((await call('adminGetSettings')).requireApproval); } catch (e) { if (e.message === 'SESSION') throw e; }
       if (FIRST) { FIRST = false; if (!LIST.some(r => r.Status === 'pending')) TAB = 'all'; }
       show(['adminWrap', 'aBoard', 'adminNav'], ['gate', 'app', 'meBtn']);
       aRender();
@@ -564,6 +569,16 @@ if (PAGE === 'dir') {
     }
     $('nvBoard').classList.toggle('on', v === 'board'); $('nvDir').classList.toggle('on', v === 'dir');
   }
+  function reqUi(on) {
+    $('aReq').checked = !!on;
+    $('aReqNote').textContent = on ? 'ON: new members wait here until you approve them.' : 'OFF: new members are approved automatically and can log in at once.';
+  }
+  $('aReq').onchange = async () => {
+    const want = $('aReq').checked; $('aReq').disabled = true;
+    try { reqUi((await call('adminSetRequireApproval', want)).requireApproval); toast('Saved ✔', true); }
+    catch (e) { reqUi(!want); if (e.message !== 'SESSION') toast(e.message, false); }
+    $('aReq').disabled = false;
+  };
   $('nvBoard').onclick = () => showView('board').catch(() => {});
   $('nvDir').onclick = () => showView('dir').catch(() => {});
   $('nvMe').onclick = () => openDrawer('adminMe');
