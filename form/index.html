@@ -170,6 +170,7 @@
 
 <main>
   <!-- ===== Directory page: gate ===== -->
+  <section id="restoring" class="card hide" style="text-align:center"><p class="sub" style="margin:8px 0">Restoring your session…</p></section>
   <section id="gate" class="card gate hide">
     <h2>Login</h2>
     <p class="sub" style="margin-bottom:6px">Your Member ID is the mobile number you gave in the sign-up form. Use it with your PIN.</p>
@@ -531,7 +532,7 @@ if (PAGE === 'dir') {
   function toLogin(msg) {
     TOKEN = ''; ROLE = ''; DATA = []; LIST = []; store.del('tk'); store.del('rl'); store.del('ts');
     closeDrawer();
-    show(['gate'], ['app', 'adminWrap', 'aBoard', 'adminNav', 'meBtn']);
+    show(['gate'], ['app', 'adminWrap', 'aBoard', 'adminNav', 'meBtn', 'restoring']);
     $('aToast').textContent = '';
     $('lgPhone').value = ''; $('lgPin').value = ''; $('gateMsg').textContent = msg || '';
   }
@@ -847,9 +848,11 @@ if (PAGE === 'dir') {
   const tk = store.get('tk'), rl = store.get('rl'), ts = Number(store.get('ts') || 0);
   if (tk && rl && SESSION_MS[rl] && Date.now() - ts < SESSION_MS[rl]) {
     TOKEN = tk; ROLE = rl;
-    begin().catch(e => {
-      if (e.message === 'SESSION') { toLogin(''); return; }          // server says it expired: back to login
+    show(['restoring'], ['gate']);                                    // no login form flash while the saved login is re-checked
+    begin().then(() => $('restoring').classList.add('hide')).catch(e => {
+      if (e.message === 'SESSION') { toLogin('Your session has ended. Please log in again.'); return; }   // server says it expired
       TOKEN = ''; ROLE = '';                                          // a hiccup (network etc.): keep the saved login for the next reload
+      show(['gate'], ['restoring']);
       $('gateMsg').textContent = 'Could not reach the server. Please reload the page.';
     });
   } else if (tk) { store.del('tk'); store.del('rl'); store.del('ts'); }
