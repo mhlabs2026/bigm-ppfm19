@@ -267,13 +267,14 @@
     <div class="sec">Personal</div>
     <div class="grid">
       <div><label>Full Name (English) *</label><input id="Name"></div>
-      <div><label>Name (বাংলা)</label><input id="NameBn" class="bn" placeholder="বাংলায় নাম"></div>
+      <div><label>Name (বাংলা) *</label><input id="NameBn" class="bn" placeholder="বাংলায় নাম"></div>
       <div><label>Nickname</label><input id="Nickname"></div>
-      <div><label>Blood Group</label>
+      <div><label>Class Roll * <small>(2 digits)</small></label><input id="ClassRoll" inputmode="numeric" maxlength="2" placeholder="e.g. 07" style="max-width:120px"></div>
+      <div><label>Blood Group *</label>
         <select id="BloodGroup"><option value="">—</option>
           <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
           <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
-      <div><label>Home District</label><input id="HomeDistrict"></div>
+      <div><label>Home District *</label><input id="HomeDistrict"></div>
       <div><label>Photo <small>(optional)</small></label><input id="photo" type="file" accept="image/*">
         <img id="prev" class="prev hide" alt="">
         <div id="cropWrap" class="hide">
@@ -287,22 +288,22 @@
     <div class="grid">
       <div><label>Mobile Number * <small>(used to log in)</small></label>
         <div class="pre"><span>+88</span><input id="Phone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="14"></div></div>
-      <div><label>WhatsApp Number <small><input type="checkbox" id="sameWa"> same as mobile</small></label>
+      <div><label>WhatsApp Number * <small><input type="checkbox" id="sameWa"> same as mobile</small></label>
         <div class="pre"><span>+88</span><input id="WhatsApp" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" maxlength="14"></div></div>
-      <div><label>Email <small>(optional)</small></label><input id="Email" type="email"></div>
+      <div><label>Email *</label><input id="Email" type="email"></div>
       <div><label>Facebook / LinkedIn link</label><input id="Facebook" type="url" placeholder="https://"></div>
     </div>
 
     <div class="sec">Professional</div>
     <div class="grid">
-      <div><label>Organization</label><input id="Organization"></div>
-      <div><label>Designation</label><input id="Designation"></div>
-      <div><label>Office District / Region</label><input id="OfficeDistrict"></div>
+      <div><label>Organization *</label><input id="Organization"></div>
+      <div><label>Designation *</label><input id="Designation"></div>
+      <div><label>Office District / Region *</label><input id="OfficeDistrict"></div>
       <div><label>Service Batch <small>(If BCS, mention service name &amp; batch — optional)</small></label>
         <input id="ServiceBatch" placeholder="e.g. BCS Administration, 40th Batch"></div>
     </div>
 
-    <div class="sec">Previous Education</div>
+    <div class="sec">Previous Education * <small style="font-weight:400;text-transform:none">(at least one)</small></div>
     <div id="eduList"></div>
     <button type="button" class="add" id="addEdu">+ Add another</button>
 
@@ -332,7 +333,7 @@ const FORM_URL = (() => { try { return new URL('form/', location.href.split('?')
 const DIR_URL = location.href.split('?')[0];
 const API_URL = 'https://script.google.com/macros/s/AKfycbxSAkoAlHXNq2Ae3IBshNwEDeCL7xpcZjtdI6vHsKWOIlpkc6q48ccFDVQjQS6NkftA/exec';   // empty inside Apps Script; the static-site build fills it in
 const WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
-const FIELDS = ['Name','NameBn','Nickname','Phone','WhatsApp','Email','Organization','Designation',
+const FIELDS = ['Name','NameBn','Nickname','ClassRoll','Phone','WhatsApp','Email','Organization','Designation',
   'OfficeDistrict','HomeDistrict','ServiceBatch','BloodGroup','Facebook','Interests'];
 
 const $ = id => document.getElementById(id);
@@ -454,6 +455,17 @@ $('cropZoom').oninput = () => {
   cv.onpointerup = end; cv.onpointercancel = end;
 })();
 
+$('ClassRoll').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 2); });
+
+// first missing required field for NEW members (the server checks again)
+function missingRequired() {
+  const need = [['Name', 'Full Name'], ['NameBn', 'Name (বাংলা)'], ['ClassRoll', 'Class Roll'], ['BloodGroup', 'Blood Group'], ['HomeDistrict', 'Home District'],
+    ['Phone', 'Mobile Number'], ['WhatsApp', 'WhatsApp Number'], ['Email', 'Email'], ['Organization', 'Organization'], ['Designation', 'Designation'], ['OfficeDistrict', 'Office District / Region']];
+  for (const [id, label] of need) if (!$(id).value.trim()) { $(id).focus(); return label; }
+  if (!eduValue().split('\n').some(l => l.split('|')[0].trim())) { const i = $('eduList').querySelector('input'); if (i) i.focus(); return 'Previous Education (at least one row, with the degree)'; }
+  if (!/^(0[1-9]|[1-9]\d)$/.test($('ClassRoll').value.trim().replace(/^(\d)$/, '0$1'))) { $('ClassRoll').focus(); return 'a valid 2-digit Class Roll'; }
+  return '';
+}
 function collect() {
   const d = { Education: eduValue(), Website: $('hp').value, NewPin: $('NewPin').value };
   FIELDS.forEach(f => d[f] = $(f).value.trim());
@@ -486,6 +498,8 @@ if (PAGE === 'form') {
   $('slotPage').appendChild($('fields'));
   $('formPage').classList.remove('hide');
   $('submitNew').onclick = async () => {
+    const miss = missingRequired();
+    if (miss) { setMsg('formMsg', 'Please fill in: ' + miss, false); return; }
     const d = collect(); d.Pin = $('Pin').value;
     $('submitNew').disabled = true; setMsg('formMsg', 'Submitting…', true);
     try {
@@ -604,7 +618,12 @@ if (PAGE === 'dir') {
     const rows = DATA.filter(d =>
       (!fo || d.OfficeDistrict.trim() === fo) && (!fh || d.HomeDistrict.trim() === fh) && (!fb || d.BloodGroup === fb) &&
       (!q || Object.values(d).join(' ').toLowerCase().includes(q))
-    ).sort((a, b) => a.Name.localeCompare(b.Name));
+    ).sort((a, b) => {                       // by class roll (01, 02, …); members without a roll come last, by name
+      const ra = parseInt(a.ClassRoll, 10), rb = parseInt(b.ClassRoll, 10), ha = !isNaN(ra), hb = !isNaN(rb);
+      if (ha && hb && ra !== rb) return ra - rb;
+      if (ha !== hb) return ha ? -1 : 1;
+      return a.Name.localeCompare(b.Name);
+    });
     $('count').textContent = rows.length + (rows.length === 1 ? ' batchmate' : ' batchmates');
     const list = $('list'); list.innerHTML = '';
     rows.forEach(d => list.appendChild(card(d)));
@@ -623,6 +642,7 @@ if (PAGE === 'dir') {
 
     if (d.OfficeDistrict) p.appendChild(el('span', 'tag', '🏢 ' + d.OfficeDistrict));
     if (d.HomeDistrict) p.appendChild(el('span', 'tag', '🏠 ' + d.HomeDistrict));
+    if (d.ClassRoll) p.appendChild(el('span', 'tag', '🎓 Roll ' + String(d.ClassRoll).padStart(2, '0')));
     if (d.ServiceBatch) p.appendChild(el('span', 'tag bcs', '🎖 ' + d.ServiceBatch));
     if (d.BloodGroup) p.appendChild(el('span', 'tag bl', '🩸 ' + d.BloodGroup));
 
@@ -722,6 +742,10 @@ if (PAGE === 'dir') {
   $('meSave').onclick = async () => {
     const d = diffOnly(collect()); d.Pin = $('Pin').value;
     const edit = MODE === 'edit';
+    if (MODE === 'add' || (MODE === 'adminMe' && !$('pinWrap').classList.contains('hide'))) {
+      const miss = missingRequired();
+      if (miss) { setMsg('saveMsg', 'Please fill in: ' + miss, false); return; }
+    }
     const fn = edit ? 'adminUpdateMember' : MODE === 'add' ? 'adminAddMember' : (MODE === 'adminMe' ? 'adminSaveMyProfile' : 'updateProfile');
     $('meSave').disabled = true; setMsg('saveMsg', 'Saving…', true);
     try {
