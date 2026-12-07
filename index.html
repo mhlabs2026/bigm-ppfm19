@@ -109,6 +109,7 @@
   .p .sl { height:28px; box-sizing:border-box; border-radius:8px; padding:0 9px; font-size:12px; font-weight:600; display:flex; align-items:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:var(--soft); color:var(--a1); }
   .p .sl.bcs { background:#fff4d6; color:#8a6410; } .p .sl.bl { background:#fdeceb; color:var(--err); }
   .p .sl.em, .p .og.em { background:transparent; border:1px dashed var(--line); color:#a9b4b0; font-weight:500; }
+  .p .sl.none { visibility:hidden; }   /* no cadre: plain empty space, nothing drawn, blood group keeps its place */
   .more { display:none; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); font-size:14px; word-break:break-word; }
   .p.open .more { display:block; }
   .more .r { margin:5px 0; } .more b { color:var(--mute); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.4px; display:block; }
@@ -831,11 +832,11 @@ if (PAGE === 'dir') {
     const ds = el('div', 'ds', d.Designation || ''); ds.title = d.Designation || ''; p.appendChild(ds);
     const og = el('div', 'og' + (d.Organization ? '' : ' em')); og.title = d.Organization || '';
     og.appendChild(el('span', null, d.Organization || 'Organization')); p.appendChild(og);
-    const slot = (cls, txt, ph) => { const s = el('div', 'sl ' + (txt ? cls : 'em'), txt || ph); if (txt) s.title = txt; return s; };
+    const slot = (cls, txt, ph) => { const s = el('div', 'sl ' + (txt ? cls : ph ? 'em' : 'none'), txt || ph); if (txt) s.title = txt; return s; };
     const r3 = el('div', 'r3'), r2 = el('div', 'r2');
     r3.append(slot('', d.HomeDistrict && '🏠 ' + d.HomeDistrict, '🏠 Home'), slot('', d.OfficeDistrict && '🏢 ' + d.OfficeDistrict, '🏢 Office'),
               slot('', d.ClassRoll && '🎓 ' + String(d.ClassRoll).padStart(2, '0'), '🎓 Roll'));
-    r2.append(slot('bcs', d.ServiceBatch && '🎖 ' + d.ServiceBatch, '🎖 Cadre / batch'), slot('bl', d.BloodGroup && '🩸 ' + d.BloodGroup, '🩸 Blood'));
+    r2.append(slot('bcs', d.ServiceBatch && '🎖 ' + d.ServiceBatch, ''), slot('bl', d.BloodGroup && '🩸 ' + d.BloodGroup, '🩸 Blood'));
     p.append(r3, r2);
 
     const more = el('div', 'more');
