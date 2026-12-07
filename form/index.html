@@ -105,7 +105,7 @@
   .p .ds { margin-top:10px; height:2.7em; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:13px; color:var(--mute); }
   .p .og { margin-top:6px; height:44px; box-sizing:border-box; padding:4px 10px; border-radius:10px; background:var(--soft); color:var(--a1); font-size:12px; font-weight:600; line-height:1.3; overflow:hidden; display:flex; align-items:center; }
   .p .og span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .p .r3 { margin-top:8px; display:grid; grid-template-columns:1fr 1fr .75fr; gap:6px; } .p .r2 { margin-top:6px; display:grid; grid-template-columns:1fr .5fr; gap:6px; }
+  .p .r3 { margin-top:8px; display:grid; grid-template-columns:1.2fr .8fr .8fr; gap:6px; } .p .r2 { margin-top:6px; display:grid; grid-template-columns:1fr; gap:6px; }
   .p .sl { height:28px; box-sizing:border-box; border-radius:8px; padding:0 9px; font-size:12px; font-weight:600; display:flex; align-items:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:var(--soft); color:var(--a1); }
   .p .sl.bcs { background:#fff4d6; color:#8a6410; } .p .sl.bl { background:#fdeceb; color:var(--err); }
   .p .sl.em, .p .og.em { background:transparent; border:1px dashed var(--line); color:#a9b4b0; font-weight:500; }
@@ -834,9 +834,9 @@ if (PAGE === 'dir') {
     og.appendChild(el('span', null, d.Organization || 'Organization')); p.appendChild(og);
     const slot = (cls, txt, ph) => { const s = el('div', 'sl ' + (txt ? cls : ph ? 'em' : 'none'), txt || ph); if (txt) s.title = txt; return s; };
     const r3 = el('div', 'r3'), r2 = el('div', 'r2');
-    r3.append(slot('', d.HomeDistrict && '🏠 ' + d.HomeDistrict, '🏠 Home'), slot('', d.OfficeDistrict && '🏢 ' + d.OfficeDistrict, '🏢 Office'),
-              slot('', d.ClassRoll && '🎓 ' + String(d.ClassRoll).padStart(2, '0'), '🎓 Roll'));
-    r2.append(slot('bcs', d.ServiceBatch && '🎖 ' + d.ServiceBatch, ''), slot('bl', d.BloodGroup && '🩸 ' + d.BloodGroup, '🩸 Blood'));
+    r3.append(slot('', d.HomeDistrict && '🏠 ' + d.HomeDistrict, '🏠 Home'), slot('', d.ClassRoll && '🎓 ' + String(d.ClassRoll).padStart(2, '0'), '🎓 Roll'),
+              slot('bl', d.BloodGroup && '🩸 ' + d.BloodGroup, '🩸 Blood'));
+    r2.append(slot('bcs', d.ServiceBatch && '🎖 ' + d.ServiceBatch, ''));      // cadre: shown where it is, plain empty space when none
     p.append(r3, r2);
 
     const more = el('div', 'more');
@@ -854,6 +854,7 @@ if (PAGE === 'dir') {
       w.href = 'https://wa.me/' + d.WhatsApp.replace(/\D/g, ''); w.target = '_blank'; w.rel = 'noopener';
       w.innerHTML = WA_SVG; r.appendChild(w); more.appendChild(r);
     }
+    row('Office district / location', d.OfficeDistrict);
     row('Email', d.Email, d.Email ? 'mailto:' + d.Email : '');
     if (d.Education) {
       const r = el('div', 'r'); r.appendChild(el('b', null, 'Education'));
