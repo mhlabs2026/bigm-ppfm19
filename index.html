@@ -234,7 +234,7 @@
     <div class="card">
       <div id="fpMain">
         <h2>Join the Batch Directory</h2>
-        <p class="sub" style="margin-bottom:6px">Fill in your details. Your info will be visible only to batchmates. Fields marked * are required.</p>
+        <p class="sub" style="margin-bottom:6px">Fill in your details. Your info will be visible only to batchmates. Fields marked * are required. If something stops you, the admin can see what went wrong (the reason and your device, never your PIN) and may contact you to help.</p>
         <div id="slotPage"></div>
         <div class="actions"><button class="pri" id="submitNew">Submit</button></div>
         <div id="formMsg" class="msg"></div>
@@ -544,9 +544,17 @@ function fillFields(d) {
 if (PAGE === 'form') {
   $('slotPage').appendChild($('fields'));
   $('formPage').classList.remove('hide');
+  try {                                                   // one "form opened" per browser session
+    if (!sessionStorage.getItem('fv')) { sessionStorage.setItem('fv', '1'); run('formView', clientInfo()).catch(() => {}); }
+  } catch (e) { run('formView', clientInfo()).catch(() => {}); }
+  const reported = {};
+  function reportTrouble(reason) {                        // tell the admin where a person got stuck (once per reason)
+    if (reported[reason]) return; reported[reason] = 1;
+    run('formTrouble', { reason: reason, Name: $('Name').value.trim(), Phone: $('Phone').value.trim(), Client: clientInfo() }).catch(() => {});
+  }
   $('submitNew').onclick = async () => {
     const miss = missingRequired();
-    if (miss) { setMsg('formMsg', 'Please fill in: ' + miss, false); return; }
+    if (miss) { setMsg('formMsg', 'Please fill in: ' + miss, false); reportTrouble(miss); return; }
     const d = collect(); d.Pin = $('Pin').value; d.Client = clientInfo();
     $('submitNew').disabled = true; setMsg('formMsg', 'Submitting…', true);
     try {
@@ -644,7 +652,7 @@ if (PAGE === 'dir') {
     return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago';
   };
   const stamp = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
-  const evCls = e => /failed|Locked|blocked/.test(e) ? 'bad' : e === 'Login' ? 'good' : /^Admin/.test(e) ? 'adm' : e === 'Profile updated' ? 'edit' : e === 'Sign-up' ? 'new' : '';
+  const evCls = e => /failed|Locked|blocked/.test(e) ? 'bad' : e === 'Form opened' ? '' : e === 'Login' ? 'good' : /^Admin/.test(e) ? 'adm' : e === 'Profile updated' ? 'edit' : e === 'Sign-up' ? 'new' : '';
   function hbars(title, list) {
     const box = el('div', 'abox'); box.appendChild(el('h3', null, title));
     const tot = list.reduce((a, x) => a + x.n, 0);
@@ -693,6 +701,30 @@ if (PAGE === 'dir') {
     g.append(hbars('Device (30 days)', A.devices), hbars('Browser (30 days)', A.browsers), hbars('System (30 days)', A.systems));
     root.appendChild(g);
 
+    // sign-up attempts (funnel + people who got stuck)
+    const fb = el('div', 'abox'); fb.appendChild(el('h3', null, 'Sign-up form (last 30 days)'));
+    const m30 = A.windows.month, ft = el('div', 'atiles');
+    const ftile = (k, big, sub) => { const t = el('div', 'atile'); t.append(el('b', null, k), el('div', 'big', String(big))); if (sub) t.appendChild(el('small', null, sub)); ft.appendChild(t); };
+    ftile('Form opened', m30.formOpened, 'once per browser session');
+    ftile('Stopped by the browser', m30.signupBlocked, 'a required field was empty');
+    ftile('Refused by the server', m30.signupFailed, 'e.g. number or roll already used');
+    ftile('Completed', m30.signups, m30.formOpened ? Math.min(100, Math.round(m30.signups * 100 / m30.formOpened)) + '% of those who opened' : 'sign-ups');
+    fb.appendChild(ft);
+    fb.appendChild(el('h3', null, 'Tried to sign up but are not members yet'));
+    if (!A.stuck.length) fb.appendChild(el('div', 'muted', 'Nobody right now.'));
+    else {
+      const sw = el('div', 'awrap'), st = el('table', 'atable');
+      st.innerHTML = '<thead><tr><th>Mobile</th><th>Name</th><th>Tries</th><th>Why it failed</th><th>Last try</th><th>Device</th></tr></thead>';
+      const sb = el('tbody');
+      A.stuck.forEach(s => {
+        const tr = el('tr'), td = el('td'), a = el('a', null, s.phone); a.href = 'tel:' + s.phone; td.appendChild(a);
+        tr.append(td, el('td', null, s.name), el('td', null, String(s.tries)), el('td', null, s.reason), el('td', 'muted', ago(s.last)), el('td', 'muted', s.device));
+        sb.appendChild(tr);
+      });
+      st.appendChild(sb); sw.appendChild(st); fb.appendChild(sw);
+    }
+    root.appendChild(fb);
+
     // members' usage
     const ub = el('div', 'abox'); ub.appendChild(el('h3', null, "Members' usage"));
     const uf = el('div', 'afl'), us = el('select');
@@ -713,10 +745,10 @@ if (PAGE === 'dir') {
     // recent events
     const eb = el('div', 'abox'); eb.appendChild(el('h3', null, 'Recent activity'));
     const ef = el('div', 'afl'), es = el('select');
-    [['all', 'All events'], ['login', 'Logins'], ['bad', 'Failed / blocked logins'], ['edit', 'Profile edits'], ['admin', 'Admin actions'], ['signup', 'Sign-ups']].forEach(([v, t]) => { const o = el('option', null, t); o.value = v; es.appendChild(o); });
+    [['all', 'All events'], ['login', 'Logins'], ['bad', 'Failed / blocked logins'], ['edit', 'Profile edits'], ['admin', 'Admin actions'], ['signup', 'Sign-ups'], ['tried', 'Sign-up problems / form opens']].forEach(([v, t]) => { const o = el('option', null, t); o.value = v; es.appendChild(o); });
     es.value = EVF; es.onchange = () => { EVF = es.value; renderActivity(); }; ef.appendChild(es); eb.appendChild(ef);
     const pass = x => EVF === 'all' || (EVF === 'login' && (x.e === 'Login' || x.e === 'Visit' || x.e === 'Logout')) || (EVF === 'bad' && evCls(x.e) === 'bad')
-      || (EVF === 'edit' && x.e === 'Profile updated') || (EVF === 'admin' && /^Admin/.test(x.e)) || (EVF === 'signup' && x.e === 'Sign-up');
+      || (EVF === 'edit' && x.e === 'Profile updated') || (EVF === 'admin' && /^Admin/.test(x.e)) || (EVF === 'signup' && x.e === 'Sign-up') || (EVF === 'tried' && /^(Sign-up (failed|blocked)|Form opened)$/.test(x.e));
     const ew = el('div', 'awrap'), et = el('table', 'atable');
     et.innerHTML = '<thead><tr><th>When</th><th>Who</th><th>Event</th><th>Device</th><th>Details</th></tr></thead>';
     const eb2 = el('tbody');
