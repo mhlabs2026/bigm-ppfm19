@@ -154,6 +154,38 @@
   #cropZoom { width:180px; margin:10px 0 0; padding:0; border:0; background:none; box-shadow:none; display:block; }
   .cropHint { font-size:12px; color:#6b7280; margin-top:4px; }
   .b.ed { background:#e8f0ff; color:#2f55b8; }
+/* ---------- Activity (admin) ---------- */
+  .acth { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .acth h2 { margin:0; flex:1; }
+  .atiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+  .atile { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+  .atile b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); margin-bottom:4px; }
+  .atile .big { font-size:24px; font-weight:800; color:var(--ink); line-height:1.1; }
+  .atile small { display:block; color:var(--mute); font-size:12.5px; margin-top:3px; }
+  .abox { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px; }
+  .abox h3 { margin:0 0 10px; font-size:15px; }
+  .achart { display:flex; align-items:flex-end; gap:5px; height:110px; }
+  .achart .col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0; }
+  .achart .bar { width:100%; background:var(--a1); border-radius:4px 4px 0 0; min-height:2px; }
+  .achart .n { font-size:11px; color:var(--mute); margin-bottom:2px; }
+  .achart .d { font-size:10.5px; color:var(--mute); margin-top:4px; white-space:nowrap; }
+  .agrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-bottom:14px; }
+  .agrid .abox { margin:0; }
+  .hb { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:13.5px; }
+  .hb .l { width:78px; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hb .t { flex:1; background:#eef3f1; border-radius:6px; height:12px; overflow:hidden; }
+  .hb .t i { display:block; height:100%; background:var(--a1); border-radius:6px; }
+  .hb .v { width:62px; text-align:right; color:var(--mute); font-size:12.5px; flex:none; }
+  .atable { width:100%; border-collapse:collapse; font-size:13.5px; }
+  .atable th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); padding:6px 8px; border-bottom:1px solid var(--line); position:sticky; top:0; background:#fff; }
+  .atable td { padding:7px 8px; border-bottom:1px solid #f0f4f2; vertical-align:top; }
+  .awrap { max-height:380px; overflow:auto; }
+  .ev { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; background:#eef1f0; color:#44524e; }
+  .ev.good { background:#e0f4ea; color:#14724a; } .ev.bad { background:#fdeceb; color:var(--err); }
+  .ev.adm { background:#e8f0ff; color:#2f55b8; } .ev.edit { background:#fff4d6; color:#8a6410; } .ev.new { background:#f1e8ff; color:#6b3fb0; }
+  .afl { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  .afl select { width:auto; }
+  .muted { color:var(--mute); }
 </style>
 </head>
 <body>
@@ -181,6 +213,7 @@
       <button type="button" class="eye" data-for="lgPin" aria-label="Show / hide" title="Show / hide">👁</button></div>
     <button class="pri" id="enter" style="width:100%; margin-top:16px">Log in</button>
     <div id="gateMsg" class="msg err"></div>
+    <p class="sub" style="font-size:12px;margin:10px 0 0">The batch admin can see login times and device type (mobile / PC). Your PIN is never visible to anyone.</p>
     <p class="sub" id="formLinkWrap" style="margin:14px 0 0">Not registered yet? <a id="formLink" href="#" target="_blank" rel="noopener" style="color:var(--a1);font-weight:700">Open the sign-up form</a></p>
   </section>
 
@@ -219,6 +252,7 @@
   <div id="adminNav" class="anav hide">
     <button type="button" class="atab on" id="nvBoard">Admin Board</button>
     <button type="button" class="atab" id="nvDir">Member Directory</button>
+    <button type="button" class="atab" id="nvAct">Activity</button>
     <button type="button" class="atab" id="nvMe">My Profile</button>
     <button type="button" class="atab" id="nvAdd">+ Add Member</button>
     <button type="button" class="atab out" id="nvOut">Log out</button>
@@ -236,6 +270,7 @@
       <div id="aToast" class="msg"></div>
       <div id="aList"></div>
     </div>
+    <div id="aAct" class="hide"></div>
   </section>
   <div id="cfm" class="cfm hide"><div class="cbox"><p id="cMsg"></p>
     <div class="actions"><button class="pri" id="cOk" type="button">Yes</button><button class="sec2" id="cNo" type="button">Cancel</button></div></div></div>
@@ -467,6 +502,17 @@ function missingRequired() {
   if (!/^(0[1-9]|[1-9]\d)$/.test($('ClassRoll').value.trim().replace(/^(\d)$/, '0$1'))) { $('ClassRoll').focus(); return 'a valid 2-digit Class Roll'; }
   return '';
 }
+// device info for the admin's activity log (type, browser, system; no personal data)
+function clientInfo() {
+  const ua = navigator.userAgent || '';
+  const ipad = /iPad/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const tablet = ipad || /Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+  const mobile = /Mobi|iPhone|iPod|Android/i.test(ua);
+  const d = tablet ? 'Tablet' : mobile ? 'Mobile' : 'Desktop';
+  const o = ipad || /iPhone|iPod/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Android/i.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'ChromeOS' : /Mac OS X|Macintosh/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'Other';
+  const b = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Other';
+  return { d: d, b: b, o: o };
+}
 function collect() {
   const d = { Education: eduValue(), Website: $('hp').value, NewPin: $('NewPin').value };
   FIELDS.forEach(f => d[f] = $(f).value.trim());
@@ -501,7 +547,7 @@ if (PAGE === 'form') {
   $('submitNew').onclick = async () => {
     const miss = missingRequired();
     if (miss) { setMsg('formMsg', 'Please fill in: ' + miss, false); return; }
-    const d = collect(); d.Pin = $('Pin').value;
+    const d = collect(); d.Pin = $('Pin').value; d.Client = clientInfo();
     $('submitNew').disabled = true; setMsg('formMsg', 'Submitting…', true);
     try {
       const r = await run('submitNew', d);
@@ -548,7 +594,7 @@ if (PAGE === 'dir') {
     $('gateMsg').textContent = '';
     $('enter').disabled = true;
     try {
-      const r = await run('login', $('lgPhone').value, $('lgPin').value);
+      const r = await run('login', $('lgPhone').value, $('lgPin').value, clientInfo());
       TOKEN = r.token; ROLE = r.role; store.set('tk', TOKEN); store.set('rl', ROLE); store.set('ts', String(Date.now()));
       await begin();
       $('lgPin').value = '';
@@ -576,15 +622,114 @@ if (PAGE === 'dir') {
       LIST = await call('adminList');
       try { reqUi((await call('adminGetSettings')).requireApproval); } catch (e) { if (e.message === 'SESSION') throw e; }
       if (FIRST) { FIRST = false; if (!LIST.some(r => r.Status === 'pending')) TAB = 'all'; }
-      show(['adminWrap', 'aBoard', 'adminNav'], ['gate', 'app', 'meBtn']);
+      show(['adminWrap', 'aBoard', 'adminNav'], ['gate', 'app', 'meBtn', 'aAct']);
       aRender();
+    } else if (v === 'act') {
+      await loadActivity();
+      show(['adminWrap', 'aAct', 'adminNav'], ['gate', 'app', 'meBtn', 'aBoard']);
     } else {
       DATA = await call('getDirectory');
       buildFilters(); render();
-      show(['app', 'adminNav'], ['gate', 'adminWrap', 'aBoard', 'meBtn']);
+      show(['app', 'adminNav'], ['gate', 'adminWrap', 'aBoard', 'meBtn', 'aAct']);
     }
-    $('nvBoard').classList.toggle('on', v === 'board'); $('nvDir').classList.toggle('on', v === 'dir');
+    $('nvBoard').classList.toggle('on', v === 'board'); $('nvDir').classList.toggle('on', v === 'dir'); $('nvAct').classList.toggle('on', v === 'act');
   }
+
+  // ---------- activity (admin) ----------
+  let ACT = null, EVF = 'all', USF = 'all';
+  async function loadActivity() { ACT = await call('adminActivity'); renderActivity(); }
+  const ago = iso => {
+    if (!iso) return 'never';
+    const s = (Date.now() - new Date(iso).getTime()) / 1000;
+    return s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago';
+  };
+  const stamp = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  const evCls = e => /failed|Locked|blocked/.test(e) ? 'bad' : e === 'Login' ? 'good' : /^Admin/.test(e) ? 'adm' : e === 'Profile updated' ? 'edit' : e === 'Sign-up' ? 'new' : '';
+  function hbars(title, list) {
+    const box = el('div', 'abox'); box.appendChild(el('h3', null, title));
+    const tot = list.reduce((a, x) => a + x.n, 0);
+    if (!tot) { box.appendChild(el('div', 'muted', 'No data yet')); return box; }
+    list.slice(0, 6).forEach(x => {
+      const r = el('div', 'hb'), t = el('div', 't'), i = el('i');
+      i.style.width = Math.round(x.n * 100 / tot) + '%'; t.appendChild(i);
+      r.append(el('div', 'l', x.k), t, el('div', 'v', Math.round(x.n * 100 / tot) + '% · ' + x.n));
+      r.title = x.k + ': ' + x.n; box.appendChild(r);
+    });
+    return box;
+  }
+  function renderActivity() {
+    const root = $('aAct'); root.innerHTML = '';
+    const A = ACT; if (!A) return;
+    const head = el('div', 'acth'); head.appendChild(el('h2', null, 'Activity'));
+    const rb = el('button', 'sec2', '↻ Refresh'); rb.type = 'button';
+    rb.onclick = () => loadActivity().catch(e => { if (e.message !== 'SESSION') alert(e.message); });
+    head.appendChild(rb); root.appendChild(head);
+    root.appendChild(el('p', 'sub', 'Updated ' + stamp(A.generatedAt) + ' · ' + A.logRows + ' events recorded. Times are in your local time zone. PINs and passwords are never logged.'));
+
+    const tiles = el('div', 'atiles');
+    const tile = (k, big, sub) => { const t = el('div', 'atile'); t.append(el('b', null, k), el('div', 'big', String(big))); if (sub) t.appendChild(el('small', null, sub)); tiles.appendChild(t); };
+    const w = A.windows;
+    tile('Active members · today', w.day.activeMembers, w.day.logins + ' logins');
+    tile('Active members · 7 days', w.week.activeMembers, w.week.logins + ' logins');
+    tile('Active members · 30 days', w.month.activeMembers, w.month.logins + ' logins');
+    tile('Never used the site', A.members.neverUsed, 'of ' + A.members.approved + ' approved');
+    tile('Members', A.members.total, A.members.approved + ' approved · ' + A.members.pending + ' pending · ' + A.members.rejected + ' rejected');
+    tile('Failed logins · 24 h', w.day.failed, w.week.failed + ' in 7 days');
+    tile('Profile edits · 7 days', w.week.edits, w.week.signups + ' new sign-ups');
+    root.appendChild(tiles);
+
+    const chart = el('div', 'abox'); chart.appendChild(el('h3', null, 'Logins per day (last 14 days)'));
+    const ch = el('div', 'achart'), mx = Math.max(1, ...A.perDay.map(p => p.logins));
+    A.perDay.forEach(p => {
+      const c = el('div', 'col'), b = el('div', 'bar');
+      b.style.height = Math.round(p.logins * 78 / mx) + 'px';
+      c.title = p.day + ': ' + p.logins + ' logins, ' + p.members + ' members';
+      c.append(el('div', 'n', p.logins ? String(p.logins) : ''), b, el('div', 'd', p.day.slice(8) + '/' + p.day.slice(5, 7)));
+      ch.appendChild(c);
+    });
+    chart.appendChild(ch); root.appendChild(chart);
+
+    const g = el('div', 'agrid');
+    g.append(hbars('Device (30 days)', A.devices), hbars('Browser (30 days)', A.browsers), hbars('System (30 days)', A.systems));
+    root.appendChild(g);
+
+    // members' usage
+    const ub = el('div', 'abox'); ub.appendChild(el('h3', null, "Members' usage"));
+    const uf = el('div', 'afl'), us = el('select');
+    [['all', 'All members'], ['week', 'Active in last 7 days'], ['never', 'Never used the site']].forEach(([v, t]) => { const o = el('option', null, t); o.value = v; us.appendChild(o); });
+    us.value = USF; us.onchange = () => { USF = us.value; renderActivity(); }; uf.appendChild(us); ub.appendChild(uf);
+    const uw = el('div', 'awrap'), ut = el('table', 'atable');
+    ut.innerHTML = '<thead><tr><th>Roll</th><th>Member</th><th>Logins</th><th>Last seen</th><th>Device</th></tr></thead>';
+    const tb = el('tbody');
+    A.users.filter(u => USF === 'all' || (USF === 'never' ? !u.last : u.last && Date.now() - new Date(u.last).getTime() < 7 * 864e5))
+      .sort((a, b) => (parseInt(a.roll, 10) || 999) - (parseInt(b.roll, 10) || 999) || a.name.localeCompare(b.name))
+      .forEach(u => {
+        const tr = el('tr');
+        tr.append(el('td', null, u.roll), el('td', null, u.name), el('td', null, String(u.logins)), el('td', u.last ? null : 'muted', ago(u.last)), el('td', 'muted', u.device));
+        tb.appendChild(tr);
+      });
+    ut.appendChild(tb); uw.appendChild(ut); ub.appendChild(uw); root.appendChild(ub);
+
+    // recent events
+    const eb = el('div', 'abox'); eb.appendChild(el('h3', null, 'Recent activity'));
+    const ef = el('div', 'afl'), es = el('select');
+    [['all', 'All events'], ['login', 'Logins'], ['bad', 'Failed / blocked logins'], ['edit', 'Profile edits'], ['admin', 'Admin actions'], ['signup', 'Sign-ups']].forEach(([v, t]) => { const o = el('option', null, t); o.value = v; es.appendChild(o); });
+    es.value = EVF; es.onchange = () => { EVF = es.value; renderActivity(); }; ef.appendChild(es); eb.appendChild(ef);
+    const pass = x => EVF === 'all' || (EVF === 'login' && (x.e === 'Login' || x.e === 'Visit' || x.e === 'Logout')) || (EVF === 'bad' && evCls(x.e) === 'bad')
+      || (EVF === 'edit' && x.e === 'Profile updated') || (EVF === 'admin' && /^Admin/.test(x.e)) || (EVF === 'signup' && x.e === 'Sign-up');
+    const ew = el('div', 'awrap'), et = el('table', 'atable');
+    et.innerHTML = '<thead><tr><th>When</th><th>Who</th><th>Event</th><th>Device</th><th>Details</th></tr></thead>';
+    const eb2 = el('tbody');
+    A.recent.filter(pass).forEach(x => {
+      const tr = el('tr'), who = el('td'); who.textContent = x.n ? x.n : x.p; if (x.n && x.p && x.p !== 'admin') { const s = el('div', 'muted', x.p); who.appendChild(s); }
+      const ev = el('td'); ev.appendChild(el('span', 'ev ' + evCls(x.e), x.e));
+      tr.append(el('td', null, stamp(x.t)), who, ev, el('td', 'muted', [x.d, x.b, x.o].filter(Boolean).join(' · ')), el('td', 'muted', x.x));
+      eb2.appendChild(tr);
+    });
+    if (!eb2.children.length) { const tr = el('tr'); const td = el('td', 'muted', 'Nothing to show'); td.colSpan = 5; tr.appendChild(td); eb2.appendChild(tr); }
+    et.appendChild(eb2); ew.appendChild(et); eb.appendChild(ew); root.appendChild(eb);
+  }
+
   function reqUi(on) {
     $('aReq').checked = !!on;
     $('aReqNote').textContent = on ? 'ON: new members wait here until you approve them.' : 'OFF: new members are approved automatically and can log in at once.';
@@ -597,6 +742,7 @@ if (PAGE === 'dir') {
   };
   $('nvBoard').onclick = () => showView('board').catch(() => {});
   $('nvDir').onclick = () => showView('dir').catch(() => {});
+  $('nvAct').onclick = () => showView('act').catch(() => {});
   $('nvMe').onclick = () => openDrawer('adminMe');
   $('nvAdd').onclick = () => openDrawer('add');
   $('nvOut').onclick = logout;
@@ -848,6 +994,7 @@ if (PAGE === 'dir') {
   const tk = store.get('tk'), rl = store.get('rl'), ts = Number(store.get('ts') || 0);
   if (tk && rl && SESSION_MS[rl] && Date.now() - ts < SESSION_MS[rl]) {
     TOKEN = tk; ROLE = rl;
+    run('ping', tk, clientInfo()).catch(() => {});                    // activity log: the person came back
     show(['restoring'], ['gate']);                                    // no login form flash while the saved login is re-checked
     begin().then(() => $('restoring').classList.add('hide')).catch(e => {
       if (e.message === 'SESSION') { toLogin('Your session has ended. Please log in again.'); return; }   // server says it expired
